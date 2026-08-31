@@ -121,13 +121,17 @@ class NeedleIntentService:
         action = next((value for value in SECURITY_ACTIONS if value in text), None)
         if action:
             arguments["action"] = action
-        port_values = re.findall(r"[0-9]+/[0-9]+", text)
-        if port_values:
-            arguments["port"] = port_values[0]
-        ip_values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}(?:/\S+)?", text)
-        if ip_values:
-            arguments["ip"] = ip_values[0]
+        port = self._labeled_value(text, "端口")
+        if port:
+            arguments["port"] = port
+        ip = self._labeled_value(text, "IP")
+        if ip:
+            arguments["ip"] = ip
         return arguments
+
+    def _labeled_value(self, text: str, label: str) -> str | None:
+        match = re.search(rf"{label}\s*[:：]?\s*([^\s，,；;。]+)", text, flags=re.IGNORECASE)
+        return match.group(1) if match else None
 
     def _security_group_response(
         self, raw: dict[str, Any], confidence: Any, call: dict[str, Any]
