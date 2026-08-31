@@ -72,6 +72,21 @@ def test_default_catalog_security_group_request_uses_lazy_service(monkeypatch):
     assert payload["needs_clarification"] is False
 
 
+def test_default_catalog_incomplete_security_group_request_clarifies(monkeypatch):
+    FakeNeedle.response = {"type": "refuse", "confidence": 0.67, "function_calls": []}
+    monkeypatch.setattr("app.needle_service.needle.Needle", FakeNeedle)
+
+    response = TestClient(create_app()).post("/v1/complete", json={"text": "新增安全组，端口 1433/1434"})
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert set(payload) == RESPONSE_FIELDS
+    assert payload["intent"] == "modify_security_group"
+    assert payload["arguments"] == {"action": "新增", "port": "1433/1434"}
+    assert payload["needs_clarification"] is True
+    assert "IP 地址" in payload["reply"]
+
+
 @pytest.mark.parametrize(
     ("text", "model_call"),
     (

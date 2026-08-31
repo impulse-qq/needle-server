@@ -193,3 +193,59 @@ def test_valid_model_security_group_call_is_normalized_before_response(monkeypat
     assert result["intent"] == "modify_security_group"
     assert result["arguments"] == {"action": "删除", "port": "1433/1434", "ip": "192.0.2.1"}
     assert result["needs_clarification"] is False
+
+
+@pytest.mark.parametrize(
+    ("text", "expected_arguments", "field"),
+    (
+        ("新增安全组，端口 1433 /1434，IP 192.0.2.1", {"action": "新增", "ip": "192.0.2.1"}, "端口"),
+        ("新增安全组，端口 tcp/udp，IP 192.0.2.1", {"action": "新增", "ip": "192.0.2.1"}, "端口"),
+        ("新增安全组，端口 1434/1433，IP 192.0.2.1", {"action": "新增", "ip": "192.0.2.1"}, "端口"),
+        ("新增安全组，端口 1433/1434/1435，IP 192.0.2.1", {"action": "新增", "ip": "192.0.2.1"}, "端口"),
+        ("新增安全组，端口 1433/1434，IP 2001:db8::1", {"action": "新增", "port": "1433/1434"}, "IP 地址"),
+        ("新增安全组，端口 1433/1434，IP 192.0.2.1/24", {"action": "新增", "port": "1433/1434"}, "IP 地址"),
+        ("新增安全组，端口 1433/1434，IP 192.0.2.1.5", {"action": "新增", "port": "1433/1434"}, "IP 地址"),
+    ),
+)
+def test_invalid_security_group_fallback_clarifies_without_substituting_values(
+    text, expected_arguments, field, monkeypatch
+):
+    service = service_with({"type": "refuse", "confidence": 0.31, "function_calls": []}, monkeypatch)
+
+    result = service.complete(text)
+
+    assert set(result) == RESPONSE_FIELDS
+    assert result["intent"] == "modify_security_group"
+    assert result["arguments"] == expected_arguments
+    assert result["needs_clarification"] is True
+    assert field in result["reply"]
+    assert "新增或删除" in result["reply"]
+    assert "1433/1434" in result["reply"]
+    assert "192.0.2.1" in result["reply"]
+    assert text.split("，")[1] not in result["reply"]
+
+
+def test_security_group_model_call_aggregates_errors_and_preserves_valid_values(monkeypatch):
+    service = service_with(
+        {
+            "type": "call",
+            "confidence": 0.92,
+            "function_calls": [
+                {
+                    "name": "modify_security_group",
+                    "arguments": {"action": "新增", "port": "1434/1433", "ip": "192.0.2.1/24"},
+                }
+            ],
+        },
+        monkeypatch,
+    )
+
+    result = service.complete("新增安全组")
+
+    assert result["intent"] == "modify_security_group"
+    assert result["arguments"] == {"action": "新增"}
+    assert result["needs_clarification"] is True
+    assert "端口" in result["reply"]
+    assert "IP 地址" in result["reply"]
+    assert "1434/1433" not in result["reply"]
+    assert "192.0.2.1/24" not in result["reply"]
