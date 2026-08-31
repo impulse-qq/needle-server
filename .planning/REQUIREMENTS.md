@@ -7,18 +7,18 @@
 
 ### Default Catalog
 
-- [ ] **CAT-01**: 调用方在未传入 `tools` 时，可使用仅含 `sync_credits` 与 `modify_security_group` 的默认目录进行匹配。
-- [ ] **CAT-02**: 默认目录不再提供遗留的音量和播放控制工具。
+- [x] **CAT-01**: 调用方在未传入 `tools` 时，可使用仅含 `sync_credits` 与 `modify_security_group` 的默认目录进行匹配。
+- [x] **CAT-02**: 默认目录不再提供遗留的音量和播放控制工具。
 
 ### Credit Synchronization
 
-- [ ] **CRED-01**: 用户可将同步学分意图匹配为 `sync_credits`，并在 `arguments.doctor` 中返回好医生、华医网、医博士或医博云之一。
-- [ ] **CRED-02**: 用户未指定学分来源时，服务返回澄清结果并在中文回复中列出全部四个允许的平台。
+- [x] **CRED-01**: 用户可将同步学分意图匹配为 `sync_credits`，并在 `arguments.doctor` 中返回好医生、华医网、医博士或医博云之一。
+- [x] **CRED-02**: 用户未指定学分来源时，服务返回澄清结果并在中文回复中列出全部四个允许的平台。
 
 ### Security Group
 
-- [ ] **SEC-01**: 用户可将明确的安全组变更请求匹配为 `modify_security_group`，并只返回允许的 `action`（新增/删除）、`port`（1433/1434）和 `ip`（114.224.37.236）参数。
-- [ ] **SEC-02**: 安全组请求缺少任一所需参数或包含不允许值时，服务请求澄清且不猜测参数或执行业务操作。
+- [ ] **SEC-01**: 用户可将明确的安全组变更请求匹配为 `modify_security_group`，并只返回允许的 `action`（新增/删除）、固定“起始/结束”数字格式的 `port`（起始不大于结束，原样传给下游 API）和单个合法 IPv4 的 `ip` 参数。
+- [ ] **SEC-02**: 安全组请求缺少任一所需参数、`port` 格式无效、起始端口大于结束端口，或 `ip` 不是合法 IPv4 时，服务请求澄清且不猜测参数或执行业务操作。
 
 ### Request Tool Merge
 
@@ -56,10 +56,10 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CAT-01 | Phase 1 | Pending |
-| CAT-02 | Phase 1 | Pending |
-| CRED-01 | Phase 1 | Pending |
-| CRED-02 | Phase 1 | Pending |
+| CAT-01 | Phase 1 | Complete |
+| CAT-02 | Phase 1 | Complete |
+| CRED-01 | Phase 1 | Complete |
+| CRED-02 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Pending |
 | SEC-02 | Phase 1 | Pending |
 | MERGE-01 | Phase 2 | Pending |
@@ -69,6 +69,7 @@
 | TEST-01 | Phase 3 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 11 total
 - Mapped to phases: 11
 - Unmapped: 0 ✓
