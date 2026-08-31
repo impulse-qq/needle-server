@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import ipaddress
+import re
 from typing import Any
 
 import needle
@@ -7,6 +9,8 @@ import needle
 
 DEFAULT_CONFIDENCE_THRESHOLD = 0.75
 PLATFORMS = ("好医生", "华医网", "医博士", "医博云")
+SECURITY_ACTIONS = ("新增", "删除")
+SECURITY_ARGUMENTS = ("action", "port", "ip")
 SUPPORTED_SCOPE_REPLY = (
     "当前只支持同步学分和修改安全组。例如：同步好医生学分；"
     "新增安全组规则，端口 1433/1434，IP 192.0.2.1。"
@@ -49,6 +53,9 @@ class NeedleIntentService:
         if not isinstance(call, dict) or not isinstance(call.get("name"), str):
             reply = CREDIT_CLARIFICATION_REPLY if self._credit_related(text) else REFUSAL_REPLY
             return self._clarification(raw, confidence, reply)
+
+        if call["name"] == "modify_security_group":
+            return self._security_group_response(raw, confidence, call)
 
         validation_reply = self._validation_reply(text, call, is_fallback)
         if validation_reply:
@@ -95,13 +102,100 @@ class NeedleIntentService:
         }
 
     def _fallback_call(self, text: str) -> dict[str, Any] | None:
-        """Recover only explicit credit requests and formal platform names."""
-        if not self._is_credit_action(text):
-            return None
-        platforms = self._platforms_in(text)
-        if len(platforms) == 1:
-            return {"name": "sync_credits", "arguments": {"doctor": platforms[0]}, "_fallback": True}
-        return {"name": "sync_credits", "arguments": {}, "_fallback": True}
+        """Recover only explicit credit or security-group requests."""
+        if self._is_credit_action(text):
+            platforms = self._platforms_in(text)
+            if len(platforms) == 1:
+                return {"name": "sync_credits", "arguments": {"doctor": platforms[0]}, "_fallback": True}
+            return {"name": "sync_credits", "arguments": {}, "_fallback": True}
+        if "安全组" in text:
+            return {
+                "name": "modify_security_group",
+                "arguments": self._security_group_arguments_from_text(text),
+                "_fallback": True,
+            }
+        return None
+
+    def _security_group_arguments_from_text(self, text: str) -> dict[str, str]:
+        arguments: dict[str, str] = {}
+        action = next((value for value in SECURITY_ACTIONS if value in text), None)
+        if action:
+            arguments["action"] = action
+        port_values = re.findall(r"[0-9]+/[0-9]+", text)
+        if port_values:
+            arguments["port"] = port_values[0]
+        ip_values = re.findall(r"(?:\d{1,3}\.){3}\d{1,3}(?:/\S+)?", text)
+        if ip_values:
+            arguments["ip"] = ip_values[0]
+        return arguments
+
+    def _security_group_response(
+        self, raw: dict[str, Any], confidence: Any, call: dict[str, Any]
+    ) -> dict[str, Any]:
+        arguments = call.get("arguments")
+        source = arguments if isinstance(arguments, dict) else {}
+        valid_arguments: dict[str, str] = {}
+        problems: list[str] = []
+        if any(name not in SECURITY_ARGUMENTS for name in source):
+            problems.append("参数")
+
+        action = source.get("action")
+        if action in SECURITY_ACTIONS:
+            valid_arguments["action"] = action
+        else:
+            problems.append("操作")
+
+        port = source.get("port")
+        if self._valid_port(port):
+            valid_arguments["port"] = port
+        else:
+            problems.append("端口")
+
+        ip = source.get("ip")
+        if self._valid_ipv4(ip):
+            valid_arguments["ip"] = ip
+        else:
+            problems.append("IP 地址")
+
+        if problems:
+            return {
+                "intent": "modify_security_group",
+                "arguments": valid_arguments,
+                "confidence": confidence,
+                "needs_clarification": True,
+                "reply": self._security_group_clarification(problems),
+                "raw": raw,
+            }
+        return {
+            "intent": "modify_security_group",
+            "arguments": valid_arguments,
+            "confidence": confidence,
+            "needs_clarification": False,
+            "reply": None,
+            "raw": raw,
+        }
+
+    def _valid_port(self, value: Any) -> bool:
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]+/[0-9]+", value):
+            return False
+        left, right = value.split("/")
+        return int(left) <= int(right)
+
+    def _valid_ipv4(self, value: Any) -> bool:
+        if not isinstance(value, str):
+            return False
+        try:
+            return ipaddress.ip_address(value).version == 4
+        except ValueError:
+            return False
+
+    def _security_group_clarification(self, problems: list[str]) -> str:
+        fields = "、".join(dict.fromkeys(problems))
+        return (
+            f"请补充或修正以下安全组信息：{fields}。"
+            "操作仅可为新增或删除；端口请使用无空格格式 1433/1434；"
+            "IP 地址请使用单个 IPv4，例如 192.0.2.1。"
+        )
 
     def _validation_reply(self, text: str, call: dict[str, Any], is_fallback: bool) -> str | None:
         name = call["name"]

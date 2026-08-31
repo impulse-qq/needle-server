@@ -14,5 +14,29 @@
       },
       "required": ["doctor"]
     }
+  },
+  {
+    "name": "modify_security_group",
+    "description": "建议新增或删除一条安全组规则。仅接受明确的操作、端口范围和 IPv4 地址。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["新增", "删除"],
+          "description": "安全组规则操作"
+        },
+        "port": {
+          "type": "string",
+          "pattern": "^[0-9]+/[0-9]+$",
+          "description": "无空格的起始端口/结束端口，例如 1433/1434"
+        },
+        "ip": {
+          "type": "string",
+          "description": "单个合法 IPv4 地址，例如 192.0.2.1"
+        }
+      },
+      "required": ["action", "port", "ip"]
+    }
   }
 ]
