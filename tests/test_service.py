@@ -19,12 +19,14 @@ def assert_clarification(result):
     assert result["reply"]
 
 
-def test_load_tools_returns_credit_sync_catalog_only():
+def test_load_tools_returns_final_business_catalog():
     tools = load_tools(TOOLS_PATH)
 
-    assert [tool["name"] for tool in tools] == ["sync_credits"]
+    assert [tool["name"] for tool in tools] == ["sync_credits", "modify_security_group"]
     assert tools[0]["aliases"] == ["同步学分", "同步学分记录"]
     assert tools[0]["parameters"]["properties"]["doctor"]["enum"] == list(PLATFORMS)
+    assert tools[1]["parameters"]["properties"]["action"]["enum"] == ["新增", "删除"]
+    assert tools[1]["parameters"]["required"] == ["action", "port", "ip"]
 
 
 def test_load_tools_rejects_empty_catalog(tmp_path):
@@ -157,3 +159,37 @@ def test_legacy_or_mixed_request_is_not_an_executable_suggestion(text, monkeypat
     assert_clarification(result)
     assert "同步好医生学分" in result["reply"]
     assert "安全组" in result["reply"]
+
+
+def test_security_group_fallback_returns_exact_constrained_arguments(monkeypatch):
+    service = service_with({"type": "refuse", "confidence": 0.31, "function_calls": []}, monkeypatch)
+
+    result = service.complete("新增安全组，端口 1433/1434，IP 192.0.2.1")
+
+    assert set(result) == RESPONSE_FIELDS
+    assert result["intent"] == "modify_security_group"
+    assert result["arguments"] == {"action": "新增", "port": "1433/1434", "ip": "192.0.2.1"}
+    assert result["needs_clarification"] is False
+    assert result["raw"]["fallback"] is True
+
+
+def test_valid_model_security_group_call_is_normalized_before_response(monkeypatch):
+    service = service_with(
+        {
+            "type": "call",
+            "confidence": 0.92,
+            "function_calls": [
+                {
+                    "name": "modify_security_group",
+                    "arguments": {"action": "删除", "port": "1433/1434", "ip": "192.0.2.1"},
+                }
+            ],
+        },
+        monkeypatch,
+    )
+
+    result = service.complete("删除安全组，端口 1433/1434，IP 192.0.2.1")
+
+    assert result["intent"] == "modify_security_group"
+    assert result["arguments"] == {"action": "删除", "port": "1433/1434", "ip": "192.0.2.1"}
+    assert result["needs_clarification"] is False

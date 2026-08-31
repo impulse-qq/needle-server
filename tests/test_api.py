@@ -56,6 +56,22 @@ def test_default_catalog_credit_request_uses_lazy_service(monkeypatch):
     }
 
 
+def test_default_catalog_security_group_request_uses_lazy_service(monkeypatch):
+    FakeNeedle.response = {"type": "refuse", "confidence": 0.67, "function_calls": []}
+    monkeypatch.setattr("app.needle_service.needle.Needle", FakeNeedle)
+
+    response = TestClient(create_app()).post(
+        "/v1/complete", json={"text": "新增安全组，端口 1433/1434，IP 192.0.2.1"}
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert set(payload) == RESPONSE_FIELDS
+    assert payload["intent"] == "modify_security_group"
+    assert payload["arguments"] == {"action": "新增", "port": "1433/1434", "ip": "192.0.2.1"}
+    assert payload["needs_clarification"] is False
+
+
 @pytest.mark.parametrize(
     ("text", "model_call"),
     (
