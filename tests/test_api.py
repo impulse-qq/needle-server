@@ -73,6 +73,23 @@ def test_default_catalog_rejects_invalid_model_suggestions(text, model_call, mon
     assert_clarification_payload(response)
 
 
+def test_default_catalog_rejects_mixed_legacy_request(monkeypatch):
+    FakeNeedle.response = {
+        "type": "call",
+        "confidence": 0.9,
+        "function_calls": [{"name": "sync_credits", "arguments": {"doctor": "好医生"}}],
+    }
+    monkeypatch.setattr("app.needle_service.needle.Needle", FakeNeedle)
+
+    response = TestClient(create_app()).post(
+        "/v1/complete", json={"text": "同步好医生学分，音量调低"}
+    )
+
+    assert_clarification_payload(response)
+    assert "同步好医生学分" in response.json()["reply"]
+    assert "安全组" in response.json()["reply"]
+
+
 def test_complete_rejects_invalid_request():
     client = TestClient(create_app())
 

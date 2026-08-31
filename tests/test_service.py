@@ -130,3 +130,30 @@ def test_invalid_model_credit_call_is_not_serialized(text, arguments, monkeypatc
     assert_clarification(result)
     for platform in PLATFORMS:
         assert platform in result["reply"]
+
+
+def test_multiple_credit_platforms_require_clarification(monkeypatch):
+    service = service_with({"type": "refuse", "confidence": 0.8, "function_calls": []}, monkeypatch)
+
+    result = service.complete("同步好医生和华医网学分")
+
+    assert set(result) == RESPONSE_FIELDS
+    assert result["intent"] == "sync_credits"
+    assert result["arguments"] == {}
+    assert result["needs_clarification"] is True
+    for platform in PLATFORMS:
+        assert platform in result["reply"]
+
+
+@pytest.mark.parametrize("text", ("音量调低", "停止播放", "同步好医生学分，音量调低"))
+def test_legacy_or_mixed_request_is_not_an_executable_suggestion(text, monkeypatch):
+    service = service_with(
+        {"type": "call", "confidence": 0.9, "function_calls": [{"name": "sync_credits", "arguments": {"doctor": "好医生"}}]},
+        monkeypatch,
+    )
+
+    result = service.complete(text)
+
+    assert_clarification(result)
+    assert "同步好医生学分" in result["reply"]
+    assert "安全组" in result["reply"]
