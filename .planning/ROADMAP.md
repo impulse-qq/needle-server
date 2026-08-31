@@ -33,7 +33,7 @@
 **Plans**: TBD
 
 - [x] 01-01-PLAN.md
-- [ ] 01-02-PLAN.md
+- [x] 01-02-PLAN.md
 
 ### Phase 2: 请求级工具扩展
 
@@ -69,6 +69,6 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. 默认业务意图 | 1/2 | In Progress|  |
+| 1. 默认业务意图 | 2/2 | In Progress|  |
 | 2. 请求级工具扩展 | 0/TBD | Not started | - |
 | 3. 契约稳定性与回归 | 0/TBD | Not started | - |

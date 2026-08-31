@@ -17,8 +17,8 @@
 
 ### Security Group
 
-- [ ] **SEC-01**: 用户可将明确的安全组变更请求匹配为 `modify_security_group`，并只返回允许的 `action`（新增/删除）、固定“起始/结束”数字格式的 `port`（起始不大于结束，原样传给下游 API）和单个合法 IPv4 的 `ip` 参数。
-- [ ] **SEC-02**: 安全组请求缺少任一所需参数、`port` 格式无效、起始端口大于结束端口，或 `ip` 不是合法 IPv4 时，服务请求澄清且不猜测参数或执行业务操作。
+- [x] **SEC-01**: 用户可将明确的安全组变更请求匹配为 `modify_security_group`，并只返回允许的 `action`（新增/删除）、固定“起始/结束”数字格式的 `port`（起始不大于结束，原样传给下游 API）和单个合法 IPv4 的 `ip` 参数。
+- [x] **SEC-02**: 安全组请求缺少任一所需参数、`port` 格式无效、起始端口大于结束端口，或 `ip` 不是合法 IPv4 时，服务请求澄清且不猜测参数或执行业务操作。
 
 ### Request Tool Merge
 
@@ -60,8 +60,8 @@
 | CAT-02 | Phase 1 | Complete |
 | CRED-01 | Phase 1 | Complete |
 | CRED-02 | Phase 1 | Complete |
-| SEC-01 | Phase 1 | Pending |
-| SEC-02 | Phase 1 | Pending |
+| SEC-01 | Phase 1 | Complete |
+| SEC-02 | Phase 1 | Complete |
 | MERGE-01 | Phase 2 | Pending |
 | MERGE-02 | Phase 2 | Pending |
 | MERGE-03 | Phase 2 | Pending |
