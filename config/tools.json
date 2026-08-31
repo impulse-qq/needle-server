@@ -1,0 +1,18 @@
+[
+  {
+    "name": "sync_credits",
+    "description": "同步指定平台的继续教育学分。需要用户明确指定正式平台名称。",
+    "aliases": ["同步学分", "同步学分记录"],
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "doctor": {
+          "type": "string",
+          "enum": ["好医生", "华医网", "医博士", "医博云"],
+          "description": "要同步学分的正式平台名称"
+        }
+      },
+      "required": ["doctor"]
+    }
+  }
+]
