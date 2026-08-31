@@ -30,6 +30,8 @@ class NeedleIntentService:
     def complete(self, text: str) -> dict[str, Any]:
         raw = self.agent.complete(text)
         confidence = raw.get("confidence")
+        if self._contains_legacy_command(text):
+            return self._clarification(raw, confidence, SUPPORTED_SCOPE_REPLY)
         calls = raw.get("function_calls") or []
         call = calls[0] if calls else self._fallback_call(text)
         is_fallback = bool(call and call.get("_fallback"))
@@ -128,6 +130,9 @@ class NeedleIntentService:
 
     def _credit_related(self, text: str) -> bool:
         return "同步" in text and ("学分" in text or "学费" in text)
+
+    def _contains_legacy_command(self, text: str) -> bool:
+        return "音量" in text or "播放" in text
 
     def _platforms_in(self, text: str) -> list[str]:
         return [platform for platform in PLATFORMS if platform in text]
