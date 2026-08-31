@@ -1,0 +1,21 @@
+services:
+  needle-server:
+    build: .
+    image: needle-server:local
+    ports:
+      - "${PORT:-9000}:9000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 9000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      NEEDLE_TELEMETRY: ${NEEDLE_TELEMETRY:-0}
+      TOOLS_PATH: /app/config/tools.json
+    volumes:
+      - needle-cache:/root/.cache/cactus-needle
+      - needle-hf-cache:/root/.cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  needle-cache:
+  needle-hf-cache:
+

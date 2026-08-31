@@ -1,0 +1,5 @@
+cactus-needle>=2.0.8
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+pydantic>=2.9,<3
+
